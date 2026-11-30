@@ -1,0 +1,602 @@
+#1Rsaalgo
+pip install pycryptodome
+from Crypto.PublicKey import RSA
+from Crypto.Cipher import PKCS1_OAEP
+from Crypto.Random import get_random_bytes
+import base64
+class LegderClient :
+    def __init__(self ,client_name):
+        self.client_name = client_name
+        self.private_key=None
+        self.public_key=None
+    def generate_keys(self , key_size = 2048):
+        key=RSA.generate(key_size)
+        self.private_key=key.export_key()
+        self.public_key=key.publickey().export_key()
+        print(f"Keys generated for {self.client_name}")
+    def encrypt_message(self , message):
+        if self.public_key:
+            public_key=RSA.import_key(self.public_key)
+            cipher=PKCS1_OAEP.new(public_key)
+            encrypted_message=cipher.encrypt(message.encode('utf-8'))
+            return base64.b64encode(encrypted_message).decode('utf-8')
+        else:
+            raise ValueError("Public key not found ,generate key first")
+    def decrypt_message(self ,encrypted_message ):
+        if self.private_key:
+            private_key=RSA.import_key(self.private_key)
+            cipher=PKCS1_OAEP.new(private_key)
+            encrypted_message=base64.b64decode(encrypted_message)
+            decrypted_message=cipher.decrypt(encrypted_message)
+            return decrypted_message.decode('utf-8')
+        else:
+            raise ValueError("Private key not found ,generate key first")
+if __name__=="__main__":
+    public_ledger_client =LegderClient("PublicLedger")
+    public_ledger_client.generate_keys()
+
+    message="this is a public ledger transaction"
+    encrypted_message=public_ledger_client.encrypt_message( message)
+    print(f"Encrypted_Message : {encrypted_message}")
+ print("___________________________________________________________________")
+    decrypted_message=public_ledger_client.decrypt_message(encrypted_message)
+    print(f"Decrypted_Message : {decrypted_message}")
+    print("___________________________________________________________________")
+    private_ledger_client =LegderClient("PrivateLedger")
+    private_ledger_client.generate_keys()
+ 
+    private_message="this is a private ledger transaction"
+    private_encrypted_message=private_ledger_client.encrypt_message( private_message)
+    print(f"Private_Encrypted_Message : {private_encrypted_message}")
+ print("___________________________________________________________________")
+    private_decrypted_message=private_ledger_client.decrypt_message(private_encrypted_message)
+    print(f"Private_Decrypted_Message : {private_decrypted_message}")
+
+#2miningfunction
+import hashlib
+import time
+class Block:
+    def __init__(self, index, previous_hash, data, timestamp, nonce=0):
+        self.index = index
+        self.previous_hash = previous_hash
+        self.data = data
+        self.timestamp = timestamp
+        self.nonce = nonce
+
+    def compute_hash(self):
+        block_string = f"{self.index}{self.previous_hash}{self.data}{self.timestamp}{self.nonce}"
+        return hashlib.sha256(block_string.encode()).hexdigest()
+
+class Blockchain:
+    def __init__(self, difficulty=4):
+        self.chain = []
+        self.difficulty = difficulty
+        self.create_genesis_block()
+
+    def create_genesis_block(self):
+        genesis_block = Block(0, "0", "Genesis Block", time.time())
+        genesis_block.hash = genesis_block.compute_hash()
+        self.chain.append(genesis_block)
+
+    def get_last_block(self):
+        return self.chain[-1]
+
+    def add_block(self, block, proof):
+ 
+        previous_hash = self.get_last_block().hash
+ 
+        if previous_hash != block.previous_hash:
+            return False
+        if not self.is_valid_proof(block, proof):
+            return False
+
+        block.hash = proof
+        self.chain.append(block)
+        return True
+
+    def proof_of_work(self, block):
+        block.nonce = 0
+        computed_hash = block.compute_hash()
+ 
+        while not computed_hash.startswith('0' * self.difficulty):
+            block.nonce += 1
+            computed_hash = block.compute_hash()
+
+        return computed_hash
+
+    def is_valid_proof(self, block, block_hash):
+        return (block_hash.startswith('0' * self.difficulty) and
+                block_hash == block.compute_hash())
+
+    def mine(self, data):
+        last_block = self.get_last_block()
+        new_block = Block(index=last_block.index + 1,
+                          previous_hash=last_block.hash,
+                          data=data,
+                          timestamp=time.time())
+ 
+
+        proof = self.proof_of_work(new_block)
+ 
+        self.add_block(new_block, proof)
+        print(f"Block #{new_block.index} has been mined with nonce {new_block.nonce} and hash {new_block.hash}.")
+blockchain = Blockchain(difficulty=4)
+
+blockchain.mine("Block 1 Data")
+blockchain.mine("Block 2 Data")
+blockchain.mine("Block 3 Data")
+print("\nBlockchain:")
+for block in blockchain.chain:
+    print(f"Index: {block.index}, Data: {block.data}, Hash: {block.hash}, Nonce: {block.nonce}, previous_hash : {block.previous_hash}")
+
+#3Remixsolidity hello.sol
+pragma solidity 0.8.34;
+contract helloworld {
+    function sayhelloworld() public pure returns (string memory)
+    {
+    return "Hello World";
+    }
+}
+
+#4 exchange rate of cryptocurrencies 
+import requests
+def get_crypto_exchange_rate(crypto, vs_currency):
+  
+    url = f"https://api.coingecko.com/api/v3/simple/price?ids={crypto}&vs_currencies={vs_currency}"
+    try:
+        response = requests.get(url)
+        data = response.json()        
+    
+        if crypto in data:
+            return data[crypto][vs_currency]
+        else:
+            return f"Cryptocurrency '{crypto}' not found."
+    except Exception as e:
+        return f"An error occurred: {e}"
+cryptos = ['bitcoin', 'ethereum', 'dogecoin']  
+vs_currency = 'usd'  
+for crypto in cryptos:
+    rate = get_crypto_exchange_rate(crypto, vs_currency)
+    print(f"The current exchange rate of {crypto.capitalize()} in {vs_currency.upper()} is: {rate}")
+
+#5Find the number of bitcoins 
+def calculate_bitcoins_mined(block_height):
+    total_bitcoins = 0
+    current_block_reward = 50 
+    blocks_per_halving = 210000  
+    halving_count = 0
+ 
+    while block_height > 0:    
+        blocks_in_period = min(block_height, blocks_per_halving)    
+        total_bitcoins += blocks_in_period * current_block_reward   
+        block_height -= blocks_in_period       
+        current_block_reward /= 2
+        halving_count += 1
+    return total_bitcoins
+
+current_block_height = 800000  
+bitcoins_mined = calculate_bitcoins_mined(current_block_height)
+print(f"Total Bitcoins mined at block height {current_block_height}: {bitcoins_mined:.2f} BTC")
+
+#6smart contracts on local Blockchain test
+
+pragma solidity 0.8.34;
+contract ReceiveMoneyContract{
+    constructor() payable {}
+    receive() external payable { }
+    fallback() external payable{}
+   function receiveMoney() public payable {}
+   function getBalance() public view returns (uint) {
+    return address(this).balance;
+}
+}
+Deploy  Add Value to 100 and  Gas Limit to Auto Click on Deploy
+
+#7Elliptic Curve Digital Signature Algorithm 
+
+from cryptography.hazmat.backends import default_backend
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives import serialization
+from cryptography.exceptions import InvalidSignature
+
+class ECDSAClient:
+    def __init__(self):     
+        self.private_key = self.generate_private_key()
+        self.public_key = self.private_key.public_key()
+    def generate_private_key(self):
+        return ec.generate_private_key(ec.SECP256R1(), default_backend())
+    def sign_message(self, message):
+        message_bytes = message.encode('utf-8')
+        signature = self.private_key.sign(
+            message_bytes,
+            ec.ECDSA(hashes.SHA256())   )
+        return signature
+    def verify_signature(self, message, signature):  
+        message_bytes = message.encode('utf-8')
+        try:
+            self.public_key.verify(
+                signature,
+                message_bytes,
+                ec.ECDSA(hashes.SHA256())
+            )
+            print("Signature is valid.")
+        except InvalidSignature:
+            print("Signature is invalid.")
+    def get_public_key_pem(self):
+        public_pem = self.public_key.public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo )
+        return public_pem.decode('utf-8')
+    def get_private_key_pem(self):
+        private_pem = self.private_key.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.TraditionalOpenSSL,
+            encryption_algorithm=serialization.NoEncryption()  
+        )
+        return private_pem.decode('utf-8')
+
+ecdsa_client = ECDSAClient()
+
+print("Public Key (PEM):")
+print(ecdsa_client.get_public_key_pem())
+
+print("\nPrivate Key (PEM):")
+print(ecdsa_client.get_private_key_pem())
+
+message = "This is a test message."
+
+signature = ecdsa_client.sign_message(message)
+print(f"\nSignature: {signature.hex()}")
+
+ecdsa_client.verify_signature(message, signature)
+
+print("\nVerifying with a tampered message:")
+tampered_message = "This is a tampered message."
+ecdsa_client.verify_signature(tampered_message, signature
+
+#8Voting System smart contract  voting.sol
+pragma solidity 0.8.34;
+contract VotingSystem {
+    uint public aliceVotes;
+    uint public bobVotes;
+    function voteAlice() public {
+        aliceVotes++;
+    }
+    function voteBob() public {
+        bobVotes++;
+    } }
+
+#9Ownership smart contract owner.sol
+pragma solidity 0.8.34;
+contract owned {
+    address public owner ;
+    constructor()
+    {
+        owner=msg.sender;
+    }
+    modifier onlyOwner()
+    {
+        require(msg.sender== owner,"not the owner");
+        _;
+    }
+    uint public data;
+      function setData(uint _data) public onlyOwner {
+        data = _data;
+    }  
+    function getData() public view returns (uint) {
+        return data;
+    }
+    function transferOwnership(address newOwner) public onlyOwner {
+        require(newOwner != address(0), "Invalid address");
+        owner = newOwner;
+    }}
+
+#10 cryptographic hash functions (SHA256 hashverify
+pragma solidity 0.8.34;
+contract HashVerification {
+    bytes32 private lastHash;   
+    function storeHash(string calldata data) public {
+        require(bytes(data).length > 0, "Input cannot be empty");
+        lastHash = sha256(bytes(data));
+    }   
+    function verify(string calldata data) public view returns (bool) {
+        require(bytes(data).length > 0, "Input cannot be empty");
+        return sha256(bytes(data)) == lastHash;
+    }
+    function getLastHash() public view returns (bytes32) {
+        return lastHash;
+    }
+}
+
+
+----------------------------cs---------
+#1usernmepassword
+! pip install pycryptodome
+ 
+import sqlite3
+from Crypto.Cipher import DES3
+from Crypto.Random import get_random_bytes
+from Crypto.Protocol.KDF import PBKDF2
+
+salt=get_random_bytes(16)
+password=b'mysecretcode'
+key = PBKDF2(password, salt, dkLen=24)
+
+conn = sqlite3.connect('demo.db')
+cursor = conn.cursor()
+cursor.execute('''CREATE TABLE IF NOT EXISTS tbdemo (username BLOB, password BLOB)''')
+def encrypt(data):
+    cipher = DES3.new(key, DES3.MODE_EAX)
+    nonce = cipher.nonce
+    encrypted_data = cipher.encrypt(data.encode('utf-8'))
+    return nonce + encrypted_data
+username = input("Enter Username: ")
+password = input("Enter Password: ")
+encrypted_username = encrypt(username)
+encrypted_password = encrypt(password)
+
+
+
+cursor.execute("INSERT INTO tbdemo (username, password) VALUES (?, ?)",(encrypted_username, encrypted_password))
+conn.commit()
+print(f"Encrypted username is: {encrypted_username}")
+print(f"Encrypted password is: {encrypted_password}")
+conn.close()
+
+#2 sensitive infor'
+create database cyber 
+use cyber 
+Step 1: Create the Users Table 
+CREATE TABLE Users (user_id INT PRIMARY KEY AUTO_INCREMENT,username VARCHAR(50),email VARCHAR(100),password VARCHAR(100)); 
+
+Step 2: Insert Data into the Users Table 
+INSERT INTO Users (username, email, password)VALUES('john', 'john@example.com', 'password123'),('admin', 'admin@example.com', 'adminpass'),('alice', 'alice@example.com', 'alice2021'); 
+
+Step 3: Create the Transactions Table 
+CREATE TABLE Transactions (transaction_id INT PRIMARY KEY AUTO_INCREMENT, user_id INT,credit_card_number VARCHAR(16),cvv VARCHAR(4),FOREIGN KEY (user_id) REFERENCES Users(user_id));
+ 
+Step 4: Insert Data into the Transactions Table 
+INSERT INTO Transactions (user_id, credit_card_number, cvv)  
+VALUES(1, '1234567812345678', '123'),(2, '8765432187654321', '456'),(3, '1111222233334444', '789');
+
+Step 5: Perform a Simple (Non-Sensitive) Query 
+SELECT username, email FROM Users WHERE username = 'john'; 
+
+Step 6: Simulate SQL Injection to Extract Sensitive Information 
+SELECT username, email, password FROM Users WHERE username = 'john' OR 
+'1'='1'; 
+Step 7: Extract Information from the Transactions Table Using UNION 
+SELECT username, email FROM Users WHERE username = 'john'UNION SELECT credit_card_number, cvv FROM Transactions; 
+
+Step 8: Use a Subquery to Extract Admin’s Password 
+SELECT username, email FROM Users WHERE username = 'john' OR (SELECT password FROM Users WHERE username = 'admin') = 'adminpass'; 
+
+Step 9: Prevention of SQL Injection 
+PREPARE stmt FROM 'SELECT username, email FROM Users WHERE username = ?';SET @username = 'john';EXECUTE stmt USING @username; 
+
+#3 commutative filter 
+-- Create the users table 
+CREATE TABLE users (user_id INT PRIMARY KEY AUTO_INCREMENT,username VARCHAR(100),role VARCHAR(50),last_login DATETIME); 
+  
+-- Create the access_logs table
+CREATE TABLE access_logs ( log_id INT PRIMARY KEY AUTO_INCREMENT,user_id INT,action VARCHAR(255),log_time DATETIME,FOREIGN KEY (user_id) REFERENCES users(user_id)); 
+ 
+Step 3: Insert Sample Data 
+-- Insert sample data into users table 
+INSERT INTO users (username, role, last_login) VALUES('alice', 'admin', NOW() - INTERVAL 10 DAY),('bob', 'user', NOW() - INTERVAL 20 DAY), ('charlie', 'admin', NOW() - INTERVAL 5 DAY),('dave', 'user', NOW() - INTERVAL 35 DAY); 
+ 
+ 
+-- Insert sample data into access_logs table 
+INSERT INTO access_logs (user_id, action, log_time) VALUES(1, 'Logged In', NOW() - INTERVAL 10 DAY),(2, 'Logged In', NOW() - INTERVAL 20 DAY),(1, 'Changed Password', NOW() - INTERVAL 5 DAY),(3, 'Logged Out', NOW() - INTERVAL 1 DAY); 
+ 
+ 
+Step 4: Create the View 
+CREATE VIEW filtered_access_logs AS 
+SELECT u.user_id, u.username, u.role, a.action, a.log_time FROM users u JOIN access_logs a ON u.user_id = a.user_id WHERE  u.role = 'admin' AND u.last_login >= NOW() - INTERVAL 30 DAY;
+  
+Step 5: Query the View 
+SELECT * FROM filtered_access_logs;  
+Step 6: Commutative Filtering Demonstration 
+CREATE VIEW filtered_access_logs_rearranged AS 
+SELECT u.user_id, u.username, u.role, a.action, a.log_time FROM users u JOIN access_logs a ON u.user_id = a.user_id WHERE u.last_login >= NOW() - INTERVAL 30 DAY AND u.role = 'admin';
+ 
+Step 7: Query the New View 
+SELECT * FROM filtered_access_logs_rearranged;  
+Step 8: Cleanup 
+DROP VIEW filtered_access_logs; 
+DROP VIEW filtered_access_logs_rearranged; 
+DROP TABLE access_logs; 
+DROP TABLE users; 
+ 
+#4Email encryptes
+
+import smtplib
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
+
+s = smtplib.SMTP('smtp.gmail.com', 587)
+s.starttls()
+
+sender = "kalyanikhanavkar27@gmail.com"
+password = "edni aupg nhvk kyid"
+
+s.login(sender, password)
+
+msg = MIMEMultipart()
+
+msg["Subject"] = "My Subject"
+msg["From"] = sender
+msg["To"] = "kalyanikhanavkar1@gmail.com"
+msg["Cc"] = "kalyanikhanavkar27@gmail.com"
+
+body = MIMEText("SMTP Sample Email Body Text")
+msg.attach(body)
+
+recipients = [
+    "kalyanikhanavkar1@gmail.com",
+    "kalyanikhanavkar27@gmail.com"
+]
+s.sendmail(sender, recipients, msg.as_string())
+s.quit()
+print("Email sent successfully!")
+
+#5 DSA SSH
+pip install cryptography
+#Export.py DSA Key
+Code:
+from cryptography.hazmat.primitives.asymmetric import dsa
+from cryptography.hazmat.primitives import serialization
+import os 
+ 
+# Generate DSA key pair
+key = dsa.generate_private_key(key_size=1024)
+public_key = key.public_key() 
+ 
+# Save the private key to a file
+with open("private_key.pem", "wb") as private_file: 
+    private_file.write(
+        key.private_bytes(
+    encoding=serialization.Encoding.PEM,
+    format=serialization.PrivateFormat.PKCS8,
+    encryption_algorithm=serialization.NoEncryption() 
+     ) 
+) 
+# Save the public key to a file
+with open("public_key.pem", "wb") as public_file: 
+    public_file.write(
+        public_key.public_bytes(
+    encoding=serialization.Encoding.PEM,
+    format=serialization.PublicFormat.SubjectPublicKeyInfo 
+     ) 
+ ) 
+print("Private Key and Public Key are exported successfully!")
+#import.py
+from cryptography.hazmat.primitives.asymmetric import dsa
+from cryptography.hazmat.primitives import hashes, serialization 
+ 
+# Load the private key
+with open("private_key.pem", "rb") as private_file:
+    private_key = serialization.load_pem_private_key(private_file.read(), password=None) 
+ 
+# Load the public key
+with open("public_key.pem", "rb") as public_file: 
+    public_key = serialization.load_pem_public_key(public_file.read()) 
+print(f"Private Key: {private_key}")
+print(f"Public Key: {public_key}") 
+# Example of using the keys:Sign a message
+message =b"A message I want to sign"
+signature =private_key.sign(message, hashes.SHA256()) 
+# Verify the signature
+try: 
+    public_key.verify(signature, message, hashes.SHA256())
+    print("Signature verified successfully!")
+except Exception as e:
+    print(f"Signature verification failed: {e}")
+
+#7Multi level security
+SECURITY_LEVELS = {  "Unclassified": 1, "Confidential": 2,"Secret": 3,"TopSecret": 4}
+class User:
+    def __init__(self, name, clearance):
+        self.name = name
+        self.clearance = SECURITY_LEVELS[clearance]
+class Resource:
+    def __init__(self, name, classification):
+        self.name = name
+        self.classification = SECURITY_LEVELS[classification]
+def can_access(user, resource):
+    if user.clearance >= resource.classification:
+        return True
+    else:
+        return False
+if __name__ == "__main__":
+    alice = User("Alice", "Secret")
+    bob = User("Bob", "Confidential")
+
+    file1 = Resource("ProjectX", "TopSecret")
+    file2 = Resource("Report", "Confidential")
+    print(f"Alice acessing ProjectX : {can_access(alice , file1)}")
+    print(f"Alice accessing Report: {can_access(alice, file2)}")    
+    print(f"Bob accessing ProjectX: {can_access(bob, file1)}")     
+    print(f"Bob accessing Report: {can_access(bob, file2)}")  
+
+#8 xml node128 
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from cryptography.hazmat.backends import default_backend
+from cryptography.hazmat.primitives import padding
+import os
+import base64
+import xml.etree.ElementTree as ET
+
+def generate_aes_key_and_iv():
+    """Generates a random 128-bit AES key and a random 16-byte IV."""
+    key = os.urandom(16)  # 128-bit key
+    iv = os.urandom(16)   # 16-byte IV for CBC mode
+    return key, iv
+
+def encrypt_xml_node(xml_node_content, key, iv):
+    """Encrypts the content of an XML node using AES-128 CBC."""
+    padder = padding.PKCS7(algorithms.AES.block_size).padder()
+    padded_data = padder.update(xml_node_content.encode('utf-8')) + padder.finalize()
+
+    cipher = Cipher(algorithms.AES(key), modes.CBC(iv), backend=default_backend())
+    encryptor = cipher.encryptor()
+    encrypted_data = encryptor.update(padded_data) + encryptor.finalize()
+    return base64.b64encode(encrypted_data).decode('utf-8')
+
+def decrypt_xml_node(encrypted_content, key, iv):
+    """Decrypts the content of an XML node using AES-128 CBC."""
+    encrypted_data = base64.b64decode(encrypted_content)
+    cipher = Cipher(algorithms.AES(key), modes.CBC(iv), backend=default_backend())
+    decryptor = cipher.decryptor()
+    decrypted_padded_data = decryptor.update(encrypted_data) + decryptor.finalize()
+
+    unpadder = padding.PKCS7(algorithms.AES.block_size).unpadder()
+    decrypted_data = unpadder.update(decrypted_padded_data) + unpadder.finalize()
+    return decrypted_data.decode('utf-8')
+
+# --- Main demonstration ---
+if __name__ == "__main__":
+    # 1. Create a sample XML structure
+    root = ET.Element("data")
+    person_node = ET.SubElement(root, "person")
+    name_node = ET.SubElement(person_node, "name")
+    name_node.text = "John Doe"
+    age_node = ET.SubElement(person_node, "age")
+    age_node.text = "30"
+    sensitive_data_node = ET.SubElement(person_node, "sensitive_info")
+    sensitive_data_node.text = "This is highly sensitive information."
+
+    tree = ET.ElementTree(root)
+    original_xml_string = ET.tostring(root, encoding='unicode')
+    print("Original XML:\n", original_xml_string)
+
+    # 2. Generate AES key and IV
+    aes_key, aes_iv = generate_aes_key_and_iv()
+    print(f"\nGenerated AES Key (base64): {base64.b64encode(aes_key).decode('utf-8')}")
+    print(f"Generated IV (base64): {base64.b64encode(aes_iv).decode('utf-8')}")
+
+    # 3. Encrypt the content of a specific node (e.g., 'sensitive_info')
+    node_to_encrypt = root.find(".//sensitive_info")
+    if node_to_encrypt is not None and node_to_encrypt.text is not None:
+        original_content = node_to_encrypt.text
+        encrypted_content = encrypt_xml_node(original_content, aes_key, aes_iv)
+        node_to_encrypt.text = encrypted_content
+        node_to_encrypt.set("encrypted", "true") # Mark as encrypted
+
+    encrypted_xml_string = ET.tostring(root, encoding='unicode')
+    print("\nEncrypted XML:\n", encrypted_xml_string)
+
+    # 4. Decrypt the content of the specific node
+    node_to_decrypt = root.find(".//sensitive_info")
+    if node_to_decrypt is not None and node_to_decrypt.text is not None and node_to_decrypt.get("encrypted") == "true":
+        decrypted_content = decrypt_xml_node(node_to_decrypt.text, aes_key, aes_iv)
+        node_to_decrypt.text = decrypted_content
+        node_to_decrypt.set("encrypted", "false") # Mark as decrypted
+
+    decrypted_xml_string = ET.tostring(root, encoding='unicode')
+    print("\nDecrypted XML:\n", decrypted_xml_string)
+
+
+
+
